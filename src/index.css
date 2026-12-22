@@ -1,0 +1,153 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html { background: #080F1B; color: #F4F8FF; color-scheme: dark; }
+  body { @apply font-sans leading-relaxed antialiased; overflow-x: hidden; }
+  h1, h2, h3 { text-wrap: balance; }
+  :focus-visible { outline: 2px solid #FF9B45; outline-offset: 3px; }
+  section { scroll-margin-top: 4rem; }
+}
+@layer components {
+  .wrap { @apply mx-auto w-full max-w-6xl px-5 sm:px-10; }
+  .h2 { @apply font-display text-3xl sm:text-5xl leading-tight; }
+  .lede { @apply mt-4 max-w-xl text-silver; }
+  .btn {
+    @apply relative inline-flex min-h-11 items-center justify-center overflow-hidden px-6 py-3 font-extrabold;
+    clip-path: polygon(12px 0,100% 0,100% calc(100% - 12px),calc(100% - 12px) 100%,0 100%,0 12px);
+    transition: transform 220ms cubic-bezier(0.2, 0.8, 0.2, 1), background-color 220ms ease, filter 220ms ease, color 220ms ease;
+    will-change: transform;
+  }
+  .btn::before {
+    content: '';
+    position: absolute;
+    inset: -2px;
+    background: linear-gradient(115deg, transparent 28%, rgba(255, 255, 255, 0.45) 50%, transparent 72%);
+    transform: translateX(-130%) skewX(-18deg);
+    transition: transform 520ms cubic-bezier(0.2, 0.8, 0.2, 1);
+    pointer-events: none;
+  }
+  .btn:hover { transform: translateY(-3px) scale(1.02); }
+  .btn:hover::before { transform: translateX(130%) skewX(-18deg); }
+  .btn:active { transform: translateY(1px) scale(0.96); transition-duration: 90ms; }
+  .btn-hot { @apply btn bg-flame text-midnight hover:bg-[#ffb06b]; }
+  .btn-hot:hover { filter: drop-shadow(0 0 14px rgba(255, 155, 69, 0.6)); }
+  .btn-cool { @apply btn bg-deep text-steel hover:bg-[#1a3660]; }
+  .btn-cool:hover { filter: drop-shadow(0 0 14px rgba(66, 200, 255, 0.5)); }
+
+  .tab {
+    @apply relative min-h-11 overflow-hidden border-b-2 border-transparent px-4 py-2 text-left font-semibold text-silver hover:text-steel aria-selected:border-electric aria-selected:text-steel;
+    transition: color 200ms ease, background-color 220ms ease, border-color 220ms ease, transform 180ms cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 220ms ease;
+  }
+  .tab::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(90deg, rgba(66, 200, 255, 0.14), transparent 75%);
+    transform: translateX(-100%);
+    transition: transform 300ms cubic-bezier(0.2, 0.8, 0.2, 1);
+    pointer-events: none;
+  }
+  .tab:hover { transform: translateY(-1px); }
+  .tab:hover::before { transform: translateX(0); }
+  .tab:active { transform: scale(0.97); transition-duration: 80ms; }
+  .tab[aria-selected="true"] {
+    background: linear-gradient(180deg, rgba(66, 200, 255, 0.12), rgba(66, 200, 255, 0.03));
+    box-shadow: 0 4px 18px -6px rgba(66, 200, 255, 0.55);
+  }
+
+  .trait-btn {
+    @apply relative min-h-11 overflow-hidden border border-electric/20 bg-deep px-4 font-semibold text-steel aria-pressed:border-electric aria-pressed:bg-electric aria-pressed:text-midnight;
+    clip-path: polygon(8px 0,100% 0,100% calc(100% - 8px),calc(100% - 8px) 100%,0 100%,0 8px);
+    transition: transform 200ms cubic-bezier(0.2, 0.8, 0.2, 1), background-color 200ms ease, color 200ms ease, border-color 200ms ease, filter 220ms ease;
+  }
+  .trait-btn::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(115deg, transparent 25%, rgba(255, 255, 255, 0.35) 50%, transparent 75%);
+    transform: translateX(-130%);
+    transition: transform 460ms cubic-bezier(0.2, 0.8, 0.2, 1);
+    pointer-events: none;
+  }
+  .trait-btn:hover { transform: translateY(-2px); filter: drop-shadow(0 0 10px rgba(66, 200, 255, 0.45)); border-color: rgba(66, 200, 255, 0.7); }
+  .trait-btn:hover::before { transform: translateX(130%); }
+  .trait-btn:active { transform: translateY(1px) scale(0.95); transition-duration: 80ms; }
+  .trait-btn[aria-pressed="true"] { filter: drop-shadow(0 0 12px rgba(66, 200, 255, 0.55)); }
+
+  .case-btn {
+    @apply relative min-h-11 w-full overflow-hidden border-l-2 border-transparent px-3 py-2 text-left hover:bg-deep/60 hover:text-steel aria-pressed:border-electric aria-pressed:bg-deep;
+    transition: transform 180ms cubic-bezier(0.2, 0.8, 0.2, 1), background-color 200ms ease, border-color 200ms ease, box-shadow 200ms ease;
+  }
+  .case-btn:hover { transform: translateX(4px); border-left-color: rgba(66, 200, 255, 0.55); }
+  .case-btn:active { transform: translateX(2px) scale(0.99); transition-duration: 80ms; }
+  .case-btn[aria-pressed="true"] { box-shadow: inset 3px 0 14px -4px rgba(66, 200, 255, 0.55); }
+
+  .nav-link {
+    @apply relative shrink-0 py-3 font-semibold text-silver hover:text-electric;
+    transition: color 200ms ease, transform 180ms ease, text-shadow 200ms ease;
+  }
+  .nav-link::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 8px;
+    height: 2px;
+    background: linear-gradient(90deg, #42C8FF, #FF9B45);
+    transform: scaleX(0);
+    transform-origin: left;
+    transition: transform 240ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  .nav-link:hover { text-shadow: 0 0 12px rgba(66, 200, 255, 0.45); }
+  .nav-link:hover::after { transform: scaleX(1); }
+  .nav-link:active { transform: scale(0.95); }
+
+  .motion-btn {
+    @apply relative inline-flex shrink-0 items-center gap-2 overflow-hidden border border-electric/35 bg-deep/90 px-3 py-1.5 font-mono text-xs font-semibold text-steel;
+    clip-path: polygon(7px 0,100% 0,100% calc(100% - 7px),calc(100% - 7px) 100%,0 100%,0 7px);
+    transition: transform 200ms cubic-bezier(0.2, 0.8, 0.2, 1), border-color 200ms ease, background-color 200ms ease, filter 220ms ease;
+  }
+  .motion-btn::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(115deg, transparent 25%, rgba(255, 255, 255, 0.28) 50%, transparent 75%);
+    transform: translateX(-130%);
+    transition: transform 460ms cubic-bezier(0.2, 0.8, 0.2, 1);
+    pointer-events: none;
+  }
+  .motion-btn:hover { transform: translateY(-1px) scale(1.03); border-color: #42C8FF; filter: drop-shadow(0 0 10px rgba(66, 200, 255, 0.5)); }
+  .motion-btn:hover::before { transform: translateX(130%); }
+  .motion-btn:active { transform: scale(0.95); transition-duration: 80ms; }
+  .motion-btn[aria-pressed="true"] { @apply border-electric/70 bg-[#123055]; }
+  .motion-btn[aria-pressed="false"] { @apply border-silver/30 text-silver; }
+
+  .repo-link {
+    @apply inline-flex items-center gap-1.5 font-semibold text-electric underline decoration-electric/50 underline-offset-4;
+    transition: color 200ms ease, text-shadow 200ms ease, transform 200ms ease, text-decoration-color 200ms ease;
+  }
+  .repo-link:hover { @apply text-steel decoration-flame; transform: translateX(3px); text-shadow: 0 0 12px rgba(66, 200, 255, 0.5); }
+  .repo-link:active { transform: translateX(1px) scale(0.98); }
+}
+.hero-title { font-size: clamp(2rem, 5.2vw, 4.4rem); line-height: 1.08; text-transform: uppercase; }
+.panel-cut { clip-path: polygon(0 0,calc(100% - 28px) 0,100% 28px,100% 100%,28px 100%,0 calc(100% - 28px)); }
+@keyframes draw { to { stroke-dashoffset: 0; } }
+.draw { stroke-dasharray: 100; stroke-dashoffset: 100; animation: draw 1.1s ease forwards; }
+@keyframes float { 50% { transform: translateY(-8px); } }
+.float { animation: float 6s ease-in-out infinite; }
+@keyframes pulse-dot { 0%, 100% { box-shadow: 0 0 0 0 rgba(66, 200, 255, 0.65); } 50% { box-shadow: 0 0 0 5px rgba(66, 200, 255, 0); } }
+.dot-live { animation: pulse-dot 2s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) {
+  html:not([data-motion="on"]),
+  html:not([data-motion="on"]) *,
+  html:not([data-motion="on"]) *::before,
+  html:not([data-motion="on"]) *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+  html:not([data-motion="on"]) .draw { stroke-dashoffset: 0; }
+}
+html[data-motion="off"],
+html[data-motion="off"] *,
+html[data-motion="off"] *::before,
+html[data-motion="off"] *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+html[data-motion="off"] .draw { stroke-dashoffset: 0; }
