@@ -21,16 +21,56 @@ export function runRequest({ method, path, body = {} }, build = '1.0') {
 }
 
 export const testCases = [
-  { id: 'TC-01', type: 'Smoke', title: 'Valid login returns a token', request: { method: 'POST', path: '/login', body: { email: 'user@example.com', password: 'demo-pass' } }, expected: 200 },
-  { id: 'TC-02', type: 'Negative', title: 'Wrong password is rejected', request: { method: 'POST', path: '/login', body: { email: 'user@example.com', password: 'nope' } }, expected: 401 },
-  { id: 'TC-03', type: 'Functional', title: 'Booking two seats succeeds', request: { method: 'POST', path: '/bookings', body: { seats: 2 } }, expected: 201 },
-  { id: 'TC-04', type: 'Boundary', title: 'Booking zero seats is rejected', request: { method: 'POST', path: '/bookings', body: { seats: 0 } }, expected: 400 },
-  { id: 'TC-05', type: 'Negative', title: 'Unknown booking returns not found', request: { method: 'GET', path: '/bookings/BK-9999' }, expected: 404 },
+  {
+    id: 'TC-01',
+    type: 'Smoke',
+    title: 'Valid login returns a token',
+    request: { method: 'POST', path: '/login', body: { email: 'user@example.com', password: 'demo-pass' } },
+    expected: 200,
+    highlightField: 'token',
+    failNote: 'Expected a session token to be issued for valid credentials.',
+  },
+  {
+    id: 'TC-02',
+    type: 'Negative',
+    title: 'Wrong password is rejected',
+    request: { method: 'POST', path: '/login', body: { email: 'user@example.com', password: 'nope' } },
+    expected: 401,
+    highlightField: 'error',
+    failNote: 'Expected invalid credentials to be rejected with HTTP 401.',
+  },
+  {
+    id: 'TC-03',
+    type: 'Functional',
+    title: 'Booking two seats succeeds',
+    request: { method: 'POST', path: '/bookings', body: { seats: 2 } },
+    expected: 201,
+    highlightField: 'seats',
+    failNote: 'Expected a valid two-seat booking to be created with HTTP 201.',
+  },
+  {
+    id: 'TC-04',
+    type: 'Boundary',
+    title: 'Booking zero seats is rejected',
+    request: { method: 'POST', path: '/bookings', body: { seats: 0 } },
+    expected: 400,
+    highlightField: 'seats',
+    failNote: 'Defect: Build 1.0 accepted "seats": 0 instead of returning HTTP 400.',
+  },
+  {
+    id: 'TC-05',
+    type: 'Negative',
+    title: 'Unknown booking returns not found',
+    request: { method: 'GET', path: '/bookings/BK-9999' },
+    expected: 404,
+    highlightField: 'error',
+    failNote: 'Expected an unknown booking ID to return HTTP 404.',
+  },
 ]
 
 export function runSuite(build) {
   return testCases.map((t) => {
-    const actual = runRequest(t.request, build).status
-    return { ...t, actual, passed: actual === t.expected }
+    const res = runRequest(t.request, build)
+    return { ...t, actual: res.status, response: res.body, passed: res.status === t.expected }
   })
 }

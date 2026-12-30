@@ -31,6 +31,48 @@ export const abilities = [
   { id: 'backend', power: 'Engineering power', field: 'Backend development', color: '#8FA8FF', skills: ['Node.js', 'Express', 'MongoDB', 'REST APIs', 'Java', 'SQL'] },
   { id: 'ml', power: 'Intelligence', field: 'Machine learning', color: '#F4F8FF', skills: ['Python', 'OpenCV', 'TensorFlow / Keras', 'CNNs', 'NumPy'] },
 ]
+export const skillNotes = {
+  HTML: 'Semantic markup and accessible page structure across Elevate Labs web pages and this portfolio.',
+  CSS: 'Responsive layouts, typography, cut-corner framing, and reduced-motion styling.',
+  JavaScript: 'Client-side validation, DOM interactions, and test demo logic across projects.',
+  React: 'Reusable component architecture in the Responsive React Web Application and this portfolio.',
+  'Responsive design': 'Tested mobile, tablet, and desktop layouts during Elevate Labs and React app builds.',
+  'Component architecture': 'Modular, maintainable UI blocks split by sections, scenes, and shared controls.',
+  'Manual testing': 'Pre-release manual checks on the Responsive React Web Application and web pages.',
+  'Functional testing': 'Verified core user flows during the Elevate Labs web development internship.',
+  'Smoke testing': 'Quick health checks for critical paths before deeper regression rounds.',
+  'Regression testing': 'Re-ran flows after changes to confirm fixes did not break existing features.',
+  'Cross-browser testing': 'Checked layout and behaviour compatibility across browsers at Elevate Labs.',
+  'API testing with Postman': 'Built the REST API Testing Suite validating 200, 400, 404, and 500 responses.',
+  'Bug reporting and retesting': 'Documented defects clearly and retested fixes across iterative builds.',
+  'UiPath automation': 'Created 5+ RPA workflows in UiPath Studio during the EduSkills (AICTE) internship.',
+  'Node.js': 'Server-side JavaScript runtime used for backend coursework and API experiments.',
+  Express: 'Lightweight REST route handling for CRUD backend practice.',
+  MongoDB: 'Document database modelling paired with Node.js APIs.',
+  'REST APIs': 'Designed and validated JSON endpoints across frontend and Postman testing work.',
+  Java: 'Core language behind the Agentic Tester prototype (Java 17, Selenium, TestNG, Maven).',
+  SQL: 'Relational queries for structured data and backend verification.',
+  Python: 'Pipeline scripting in Real-Time Hand Sign Language Detection and Cisco Python Essentials 1.',
+  OpenCV: 'Live camera frame capture and preprocessing for hand sign recognition.',
+  'TensorFlow / Keras': 'Training convolutional neural networks to classify hand sign landmarks.',
+  CNNs: 'Image and landmark classification architecture in the hand sign detection project.',
+  NumPy: 'Array operations and numerical preprocessing for ML model inputs.',
+}
+
+// Cross-category relationships shown as thin animated connections in the Ability Matrix.
+export const skillLinks = [
+  ['React', 'REST APIs'],
+  ['REST APIs', 'API testing with Postman'],
+  ['JavaScript', 'Node.js'],
+  ['Java', 'Functional testing'],
+  ['Manual testing', 'Cross-browser testing'],
+  ['Cross-browser testing', 'Responsive design'],
+  ['Python', 'OpenCV'],
+  ['OpenCV', 'CNNs'],
+  ['Node.js', 'Express'],
+  ['Express', 'MongoDB'],
+]
+
 export const projects = [
   {
     id: 'agentic', title: 'Agentic Tester', status: 'Prototype', preview: 'heal', color: '#FF9B45',

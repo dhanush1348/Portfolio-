@@ -77,7 +77,7 @@ export default function Hero() {
       {/* Readability scrim + subtle decorative halftone rim (never over buttons/small copy) */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 bg-gradient-to-b from-midnight/92 via-midnight/65 to-midnight/20 min-[900px]:bg-gradient-to-r min-[900px]:from-midnight/92 min-[900px]:via-midnight/58 min-[900px]:to-transparent"
+        className="pointer-events-none absolute inset-0 bg-gradient-to-b from-midnight/90 via-midnight/65 to-midnight/20 min-[900px]:bg-gradient-to-r min-[900px]:from-midnight/90 min-[900px]:via-midnight/60 min-[900px]:to-transparent"
       />
       <div
         aria-hidden="true"

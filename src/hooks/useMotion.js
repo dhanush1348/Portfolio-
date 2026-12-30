@@ -123,8 +123,12 @@ export function useActiveSection(ids) {
       },
       { rootMargin: '-25% 0px -45% 0px', threshold: [0, 0.2, 0.5, 0.8] },
     )
+    const onScroll = () => {
+      if (window.scrollY < 260) setActive('')
+    }
     els.forEach((el) => io.observe(el))
-    return () => io.disconnect()
+    window.addEventListener('scroll', onScroll, { passive: true })
+    return () => { io.disconnect(); window.removeEventListener('scroll', onScroll) }
   }, [key])
   return active
 }

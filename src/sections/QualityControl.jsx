@@ -1,15 +1,45 @@
 import { useMemo, useState } from 'react'
+import { motion } from 'framer-motion'
 import { runRequest, runSuite, testCases } from '../qa/mock'
+import { useCapabilities } from '../hooks/useMotion'
 import Tabs from '../components/Tabs'
 import SectionHead from '../components/SectionHead'
 
-const views = ['Test cases', 'API console', 'Bug report', 'Execution status', 'Regression']
+const views = ['API console', 'Test cases', 'Execution status', 'Bug report', 'Regression']
 const json = (v) => JSON.stringify(v, null, 2)
+
 const Code = ({ children }) => (
   <pre tabIndex={0} className="overflow-x-auto border border-deep bg-midnight p-4 font-mono text-sm leading-relaxed">
     {children}
   </pre>
 )
+
+// Highlights a specific JSON response key so failures point directly to the offending field.
+function HighlightedJson({ data, highlightKey, isError }) {
+  const lines = json(data).split('\n')
+  return (
+    <pre tabIndex={0} className="overflow-x-auto border border-deep bg-midnight p-4 font-mono text-sm leading-relaxed">
+      {lines.map((line, idx) => {
+        const hit = highlightKey && line.includes(`"${highlightKey}":`)
+        return (
+          <span
+            key={idx}
+            className={`block ${
+              hit
+                ? isError
+                  ? '-mx-2 border-l-2 border-flame bg-flame/15 px-2 text-flame'
+                  : '-mx-2 border-l-2 border-electric bg-electric/15 px-2 text-steel'
+                : 'text-steel/90'
+            }`}
+          >
+            {line}
+          </span>
+        )
+      })}
+    </pre>
+  )
+}
+
 const Verdict = ({ ok }) => (
   <span
     className={`status-pill border ${
@@ -23,91 +53,248 @@ const Verdict = ({ ok }) => (
   </span>
 )
 
-function Cases() {
-  const [i, setI] = useState(0)
-  const t = testCases[i]
+function Console({ selectedCase, onSelectCase }) {
+  const { reduced } = useCapabilities()
+  const [build, setBuild] = useState('1.0')
+  const [res, setRes] = useState(() => {
+    const tc = testCases[selectedCase]
+    return { build: '1.0', ...runRequest(tc.request, '1.0') }
+  })
+  const [runCount, setRunCount] = useState(0)
+
+  const tc = testCases[selectedCase]
+  const req = tc.request
+  const expected = tc.expected
+  const matches = res ? res.status === expected : null
+
+  const execute = (caseIndex = selectedCase, targetBuild = build) => {
+    const target = testCases[caseIndex]
+    const out = runRequest(target.request, targetBuild)
+    setRes({ build: targetBuild, ...out })
+    setRunCount((n) => n + 1)
+  }
+
+  return (
+    <div className="space-y-5">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
+        <div className="min-w-0 flex-1">
+          <label htmlFor="req" className="mb-1.5 block font-mono text-xs uppercase tracking-wider text-silver">
+            Test case
+          </label>
+          <select
+            id="req"
+            name="req"
+            value={selectedCase}
+            onChange={(e) => {
+              const next = +e.target.value
+              onSelectCase(next)
+              setRes(null)
+            }}
+            className="select-field w-full"
+          >
+            {testCases.map((c, j) => (
+              <option key={c.id} value={j}>{c.id} ({c.type}) — {c.title}</option>
+            ))}
+          </select>
+        </div>
+        <div className="sm:w-48">
+          <label htmlFor="sim-build" className="mb-1.5 block font-mono text-xs uppercase tracking-wider text-silver">
+            Target build
+          </label>
+          <select
+            id="sim-build"
+            name="sim-build"
+            value={build}
+            onChange={(e) => {
+              const nextBuild = e.target.value
+              setBuild(nextBuild)
+              if (res) execute(selectedCase, nextBuild)
+            }}
+            className="select-field w-full"
+          >
+            <option value="1.0">Build 1.0 (buggy)</option>
+            <option value="1.1">Build 1.1 (fixed)</option>
+          </select>
+        </div>
+        <button type="button" className="btn-hot shrink-0" onClick={() => execute()}>
+          Run test
+        </button>
+      </div>
+
+      {/* Expected vs Actual outcome strip */}
+      <div className="grid gap-3 border border-deep bg-midnight/70 p-4 sm:grid-cols-3">
+        <div>
+          <p className="font-mono text-[11px] uppercase tracking-wider text-silver">Expected status</p>
+          <p className="mt-1 font-mono text-lg font-bold text-steel tabular-nums">HTTP {expected}</p>
+        </div>
+        <div>
+          <p className="font-mono text-[11px] uppercase tracking-wider text-silver">Simulated actual</p>
+          <p className={`mt-1 font-mono text-lg font-bold tabular-nums ${res ? (matches ? 'text-electric' : 'text-flame') : 'text-silver'}`}>
+            {res ? `HTTP ${res.status}` : '—'}
+          </p>
+        </div>
+        <div className="flex items-center sm:justify-end">
+          {res ? (
+            <Verdict ok={matches} />
+          ) : (
+            <span className="status-pill border border-silver/25 text-silver">Ready</span>
+          )}
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+        <div className="min-w-0">
+          <div className="mb-1.5 flex items-center justify-between gap-2">
+            <p className="font-mono text-xs uppercase tracking-wider text-silver">Request payload</p>
+            <span className="font-mono text-xs text-electric">{req.method} {req.path}</span>
+          </div>
+          <Code>{req.body ? json(req.body) : '// No request body'}</Code>
+        </div>
+
+        <motion.div
+          key={`${selectedCase}-${build}-${runCount}`}
+          initial={reduced ? false : { opacity: 0.4, y: 4 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.22 }}
+          aria-live="polite"
+          className="min-w-0"
+        >
+          <div className="mb-1.5 flex items-center justify-between gap-2">
+            <p className="font-mono text-xs uppercase tracking-wider text-silver">
+              Simulated response {res ? `· Build ${res.build}` : ''}
+            </p>
+            {res && tc.highlightField && (
+              <span className={`font-mono text-[11px] ${matches ? 'text-electric' : 'text-flame'}`}>
+                Field: &ldquo;{tc.highlightField}&rdquo;
+              </span>
+            )}
+          </div>
+          {res ? (
+            <HighlightedJson data={res.body} highlightKey={tc.highlightField} isError={!matches} />
+          ) : (
+            <Code>Press Run test to execute this case against the simulated API.</Code>
+          )}
+        </motion.div>
+      </div>
+
+      {res && !matches && (
+        <p className="border-l-2 border-flame bg-flame/10 px-4 py-2.5 text-sm text-steel" role="status">
+          <strong className="text-flame">Assertion failed:</strong> {tc.failNote} Switch to <strong>Build 1.1 (fixed)</strong> to verify the fix.
+        </p>
+      )}
+    </div>
+  )
+}
+
+function Cases({ selectedCase, onOpenInConsole }) {
+  const t = testCases[selectedCase]
   return (
     <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
       <ul className="border border-deep bg-midnight/40">
         {testCases.map((c, j) => (
           <li key={c.id} className="border-b border-deep/70 last:border-b-0">
-            <button type="button" onClick={() => setI(j)} aria-pressed={i === j} className="case-btn">
+            <button
+              type="button"
+              onClick={() => onOpenInConsole(j, false)}
+              aria-pressed={selectedCase === j}
+              className="case-btn"
+            >
               <span className="font-mono text-xs text-electric tabular-nums">{c.id}</span>{' '}
               <span>{c.title}</span>
+              <span className="ml-2 font-mono text-[11px] uppercase text-silver">{c.type}</span>
             </button>
           </li>
         ))}
       </ul>
-      <div className="min-w-0">
-        <div className="mb-2 flex flex-wrap items-center gap-2">
+      <div className="min-w-0 space-y-3">
+        <div className="flex flex-wrap items-center gap-2">
           <span className="status-pill border border-electric/30 bg-deep text-electric">{t.type} test</span>
           <span className="font-mono text-xs text-silver tabular-nums">Expect HTTP {t.expected}</span>
         </div>
-        <p className="mb-3 text-silver">
+        <p className="text-silver">
           Send <code className="font-mono text-steel">{t.request.method} {t.request.path}</code> and verify status{' '}
           <code className="font-mono text-steel tabular-nums">{t.expected}</code>.
         </p>
         <Code>{json(t.request)}</Code>
+        <button type="button" className="btn-cool text-sm" onClick={() => onOpenInConsole(selectedCase, true)}>
+          Open in API console →
+        </button>
       </div>
     </div>
   )
 }
 
-function Console() {
-  const [i, setI] = useState(0)
-  const [build, setBuild] = useState('1.0')
-  const [res, setRes] = useState(null)
-  const req = testCases[i].request
-  const expected = testCases[i].expected
-  const matches = res ? res.status === expected : null
+function Execution({ onRunCaseInConsole }) {
+  const [results, setResults] = useState(null)
+  const [suiteBuild, setSuiteBuild] = useState('1.0')
+  const passed = results?.filter((r) => r.passed).length ?? 0
+  const pct = results ? Math.round((passed / results.length) * 100) : 0
 
   return (
-    <div>
-      <label htmlFor="req" className="font-mono text-xs uppercase tracking-wider text-silver">
-        Request &amp; Target Build
-      </label>
-      <div className="mt-2 flex flex-wrap gap-3">
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-center gap-3">
         <select
-          id="req"
-          name="req"
-          value={i}
-          onChange={(e) => { setI(+e.target.value); setRes(null) }}
-          className="select-field min-w-0 flex-1"
-        >
-          {testCases.map((c, j) => <option key={c.id} value={j}>{c.id} — {c.title}</option>)}
-        </select>
-        <select
-          id="sim-build"
-          name="sim-build"
-          aria-label="Simulated build"
-          value={build}
-          onChange={(e) => { setBuild(e.target.value); setRes(null) }}
+          id="suite-build"
+          name="suite-build"
+          aria-label="Suite target build"
+          value={suiteBuild}
+          onChange={(e) => { setSuiteBuild(e.target.value); setResults(null) }}
           className="select-field"
         >
           <option value="1.0">Build 1.0 (buggy)</option>
           <option value="1.1">Build 1.1 (fixed)</option>
         </select>
-        <button type="button" className="btn-hot" onClick={() => setRes(runRequest(req, build))}>
-          Send request
+        <button type="button" className="btn-hot" onClick={() => setResults(runSuite(suiteBuild))}>
+          Run simulated suite
         </button>
+        <p className="font-mono text-sm text-silver tabular-nums" aria-live="polite">
+          {results
+            ? `${passed} / ${results.length} passed on build ${suiteBuild} (${pct}%).`
+            : 'Select a build and run all 5 simulated cases.'}
+        </p>
       </div>
-      <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2">
-        <div className="min-w-0">
-          <p className="mb-1.5 font-mono text-xs uppercase tracking-wider text-silver">Payload</p>
-          <Code>{`${req.method} ${req.path}\n${req.body ? json(req.body) : ''}`}</Code>
-        </div>
-        <div aria-live="polite" className="min-w-0">
-          <div className="mb-1.5 flex items-center justify-between gap-2">
-            <p className="font-mono text-xs uppercase tracking-wider text-silver">Response</p>
-            {res && <Verdict ok={matches} />}
-          </div>
-          <Code>
-            {res
-              ? `Build ${build} · Status ${res.status} (expected ${expected})\n${json(res.body)}`
-              : 'Send the request to see the simulated response.'}
-          </Code>
-        </div>
+
+      {/* Visual pass bar */}
+      <div className="h-1.5 w-full overflow-hidden bg-midnight" aria-hidden="true">
+        <div
+          className={`h-full transition-[width] duration-500 ${results && passed < results.length ? 'bg-flame' : 'bg-electric'}`}
+          style={{ width: `${pct}%` }}
+        />
       </div>
+
+      <ul className="border border-deep bg-midnight/50">
+        {testCases.map((c, i) => {
+          const r = results?.[i]
+          return (
+            <li
+              key={c.id}
+              className="flex flex-wrap items-center justify-between gap-2 border-t border-deep px-4 py-3 first:border-t-0"
+            >
+              <button
+                type="button"
+                onClick={() => onRunCaseInConsole(i)}
+                className="text-left transition-colors hover:text-electric"
+                title={`Inspect ${c.id} in API console`}
+              >
+                <span className="mr-2 font-mono text-xs text-electric tabular-nums">{c.id}</span>
+                <span>{c.title}</span>
+              </button>
+              <div className="flex items-center gap-3">
+                {r && (
+                  <span className="font-mono text-xs text-silver tabular-nums">
+                    exp {r.expected} / got {r.actual}
+                  </span>
+                )}
+                {r ? (
+                  <Verdict ok={r.passed} />
+                ) : (
+                  <span className="status-pill border border-silver/25 text-silver">Waiting</span>
+                )}
+              </div>
+            </li>
+          )
+        })}
+      </ul>
     </div>
   )
 }
@@ -140,43 +327,6 @@ function Bug() {
   )
 }
 
-function Execution() {
-  const [results, setResults] = useState(null)
-  const passed = results?.filter((r) => r.passed).length ?? 0
-  return (
-    <div>
-      <div className="flex flex-wrap items-center gap-4">
-        <button type="button" className="btn-hot" onClick={() => setResults(runSuite('1.0'))}>
-          Run simulated suite
-        </button>
-        <p className="font-mono text-sm text-silver tabular-nums" aria-live="polite">
-          {results
-            ? `${passed} of ${results.length} passed, ${results.length - passed} failed on build 1.0.`
-            : 'Ready to run 5 simulated cases.'}
-        </p>
-      </div>
-      <ul className="mt-5 border border-deep bg-midnight/50">
-        {testCases.map((c, i) => (
-          <li
-            key={c.id}
-            className="flex flex-wrap items-center justify-between gap-2 border-t border-deep px-4 py-3 first:border-t-0"
-          >
-            <span>
-              <span className="mr-2 font-mono text-xs text-electric tabular-nums">{c.id}</span>
-              {c.title}
-            </span>
-            {results ? (
-              <Verdict ok={results[i].passed} />
-            ) : (
-              <span className="status-pill border border-silver/25 text-silver">Waiting</span>
-            )}
-          </li>
-        ))}
-      </ul>
-    </div>
-  )
-}
-
 function Regression() {
   const [before, after] = useMemo(() => [runSuite('1.0'), runSuite('1.1')], [])
   const [split, setSplit] = useState(50)
@@ -190,7 +340,6 @@ function Regression() {
         After a fix, the whole suite runs again to confirm the defect is gone and nothing else broke.
       </p>
 
-      {/* Labeled, keyboard-operable before/after build diff slider (beyond-vibe-coded) */}
       <div className="border border-electric/20 bg-midnight p-4 sm:p-5">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
           <p className="font-mono text-xs uppercase tracking-wider text-silver">
@@ -202,7 +351,6 @@ function Regression() {
         </div>
 
         <div className="relative h-36 overflow-hidden border border-deep bg-[#0b1628] sm:h-32">
-          {/* Base layer: Build 1.1 (Fixed) */}
           <div className="absolute inset-0 flex flex-col justify-center p-4">
             <div className="mb-1.5 flex items-center justify-between gap-2">
               <span className="font-mono text-xs font-bold uppercase tracking-wider text-electric">
@@ -215,7 +363,6 @@ function Regression() {
             </p>
           </div>
 
-          {/* Clipped overlay: Build 1.0 (Buggy) */}
           <div
             className="absolute inset-0 flex flex-col justify-center bg-[#1c1614] p-4"
             style={{ clipPath: `inset(0 ${100 - split}% 0 0)` }}
@@ -231,7 +378,6 @@ function Regression() {
             </p>
           </div>
 
-          {/* Divider hairline */}
           <div
             aria-hidden="true"
             className="pointer-events-none absolute inset-y-0 w-0.5 bg-gradient-to-b from-electric via-steel to-flame"
@@ -283,7 +429,12 @@ function Regression() {
 
 export default function QualityControl() {
   const [view, setView] = useState(0)
-  const View = [Cases, Console, Bug, Execution, Regression][view]
+  const [selectedCase, setSelectedCase] = useState(3) // Default to TC-04 so the defect is immediately clear
+
+  const openInConsole = (idx, jump = true) => {
+    setSelectedCase(idx)
+    if (jump) setView(0)
+  }
 
   return (
     <section id="testing" className="relative bg-deep/35 py-24 sm:py-28">
@@ -305,7 +456,11 @@ export default function QualityControl() {
             onChange={setView}
             className="mb-6 flex flex-wrap gap-1 border-b border-deep"
           >
-            <View />
+            {view === 0 && <Console selectedCase={selectedCase} onSelectCase={setSelectedCase} />}
+            {view === 1 && <Cases selectedCase={selectedCase} onOpenInConsole={openInConsole} />}
+            {view === 2 && <Execution onRunCaseInConsole={(idx) => openInConsole(idx, true)} />}
+            {view === 3 && <Bug />}
+            {view === 4 && <Regression />}
           </Tabs>
         </div>
       </div>
