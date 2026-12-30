@@ -88,3 +88,43 @@ export function useInView(margin = '100px') {
   }, [margin])
   return [ref, inView]
 }
+
+// Pauses nonessential rendering (WebGL, loops) while the browser tab is hidden.
+export function usePageVisible() {
+  const [visible, setVisible] = useState(() => (typeof document === 'undefined' ? true : !document.hidden))
+  useEffect(() => {
+    const on = () => setVisible(!document.hidden)
+    document.addEventListener('visibilitychange', on)
+    return () => document.removeEventListener('visibilitychange', on)
+  }, [])
+  return visible
+}
+
+// Lightweight scroll-spy to mark the active section in navigation.
+export function useActiveSection(ids) {
+  const [active, setActive] = useState('')
+  const key = ids.join(',')
+  useEffect(() => {
+    const list = key.split(',')
+    const els = list.map((id) => document.getElementById(id)).filter(Boolean)
+    if (!els.length) return
+    const ratios = new Map()
+    const io = new IntersectionObserver(
+      (entries) => {
+        for (const e of entries) ratios.set(e.target.id, e.isIntersecting ? e.intersectionRatio : 0)
+        let best = ''
+        let max = 0
+        for (const id of list) {
+          const r = ratios.get(id) || 0
+          if (r > max) { max = r; best = id }
+        }
+        if (best) setActive(best)
+        else if (window.scrollY < 260) setActive('')
+      },
+      { rootMargin: '-25% 0px -45% 0px', threshold: [0, 0.2, 0.5, 0.8] },
+    )
+    els.forEach((el) => io.observe(el))
+    return () => io.disconnect()
+  }, [key])
+  return active
+}

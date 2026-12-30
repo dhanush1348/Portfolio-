@@ -9,7 +9,7 @@ export const facts = [
   ['Studying', 'B.Tech, Information Technology'],
   ['College', 'SRKR Engineering College, Bhimavaram'],
   ['Years', 'Sep 2023 to present, graduating 2027'],
-  ['CGPA', '8.15 / 10'],
+  ['CGPA', '8.2 / 10'],
 ]
 export const honours = [
   'Best Performer Award, Elevate Labs web development internship',
@@ -76,7 +76,7 @@ export const journey = [
 ]
 export const contacts = [
   ['Email', 'reddidhanush1@gmail.com', 'mailto:reddidhanush1@gmail.com'],
-  ['LinkedIn', 'linkedin.com/in/reddy-dhanush', 'https://linkedin.com/in/reddy-dhanush'],
+  ['LinkedIn', 'linkedin.com/in/reddy-dhanush-678536290', 'https://www.linkedin.com/in/reddy-dhanush-678536290/'],
   ['GitHub', 'github.com/dhanush1348', 'https://github.com/dhanush1348'],
 ]
 // Anime redraws are hosted on Cloudinary. The local files (stylised photos) are the fallback.
